@@ -15,15 +15,22 @@
         .balance { font-size: 18px; font-weight: bold; color: #fbbf24; }
         .screen { display: none; width: 100%; flex-direction: column; align-items: center; }
         .screen.active { display: flex; }
+        
         .roulette-container { width: 100%; height: 120px; background: var(--card-bg); border-radius: 15px; position: relative; overflow: hidden; margin: 20px 0; border: 2px solid #333; }
         .center-line { position: absolute; top: 0; left: 50%; width: 4px; height: 100%; background: var(--accent); transform: translateX(-50%); z-index: 10; box-shadow: 0 0 10px var(--accent); }
         .roulette-track { display: flex; align-items: center; height: 100%; position: absolute; width: max-content; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); }
         .item { width: 90px; height: 90px; background: #2d2d2d; margin: 0 10px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 40px; border-bottom: 4px solid #555; }
-        .item.common { border-color: #9ca3af; } .item.rare { border-color: #3b82f6; } .item.epic { border-color: #a855f7; } .item.legendary { border-color: #eab308; box-shadow: 0 0 15px rgba(234, 179, 8, 0.3); }
+        .item.common { border-color: #9ca3af; } .item.rare { border-color: #3b82f6; } .item.epic { border-color: #a855f7; } .item.legendary { border-color: #eab308; }
+        
         .spin-btn { width: 100%; padding: 20px; font-size: 20px; font-weight: 900; color: white; background: linear-gradient(135deg, var(--accent), #d946ef); border: none; border-radius: 15px; cursor: pointer; box-shadow: 0 6px 0 #701a75; transition: all 0.1s; text-transform: uppercase; }
         .spin-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #701a75; }
         .spin-btn:disabled { background: #444; box-shadow: 0 6px 0 #222; color: #888; cursor: not-allowed; }
-        .placeholder-box { width: 100%; height: 200px; background: var(--card-bg); border-radius: 15px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); margin-top: 20px; text-align: center; padding: 20px; }
+
+        .list-container { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .inv-item { background: var(--card-bg); padding: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+        .sell-btn { background: #22c55e; color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .top-item { background: var(--card-bg); padding: 10px 15px; border-radius: 10px; display: flex; justify-content: space-between; margin-bottom: 5px; }
+        
         .tabs { display: flex; width: 100%; gap: 10px; margin-top: 20px; }
         .tab { flex: 1; padding: 12px; background: var(--card-bg); border-radius: 10px; text-align: center; color: var(--text-muted); font-size: 14px; cursor: pointer; transition: 0.2s; }
         .tab.active { background: #333; color: white; border: 1px solid var(--accent); }
@@ -39,7 +46,6 @@
                 <div class="balance">💰 <span id="balance">0</span></div>
             </div>
         </div>
-        <div style="font-size: 24px;">⚙️</div>
     </div>
 
     <div id="screen-roulette" class="screen active">
@@ -51,17 +57,17 @@
     </div>
 
     <div id="screen-inventory" class="screen">
-        <div class="placeholder-box">🎒 Твой инвентарь (Загружается из базы...)</div>
+        <div class="list-container" id="inventory-list"></div>
     </div>
 
-    <div id="screen-upgrade" class="screen">
-        <div class="placeholder-box">⚡ Апгрейд предметов (В разработке)</div>
+    <div id="screen-top" class="screen">
+        <div class="list-container" id="top-list"></div>
     </div>
 
     <div class="tabs">
         <div class="tab active" onclick="switchTab('roulette', this)">Рулетка</div>
         <div class="tab" onclick="switchTab('inventory', this)">Инвентарь</div>
-        <div class="tab" onclick="switchTab('upgrade', this)">Апгрейд</div>
+        <div class="tab" onclick="switchTab('top', this)">Топ</div>
     </div>
 
     <script>
@@ -69,8 +75,7 @@
         let userId = 0;
 
         if (tg) {
-            tg.expand(); 
-            tg.ready();
+            tg.expand(); tg.ready();
             if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
                 const user = tg.initDataUnsafe.user;
                 userId = user.id;
@@ -79,18 +84,14 @@
             }
         }
 
-        // Загружаем баланс при старте
         async function loadBalance() {
             if (!userId) return;
-            try {
-                const res = await fetch(`/api/balance?user_id=${userId}`);
-                const data = await res.json();
-                document.getElementById('balance').innerText = data.balance;
-            } catch (e) { console.error("Ошибка загрузки баланса", e); }
+            const res = await fetch(`/api/balance?user_id=${userId}`);
+            const data = await res.json();
+            document.getElementById('balance').innerText = data.balance;
         }
         loadBalance();
 
-        // Картинки для рулетки
         const items = [
             { name: 'Осколок', emoji: '🔹', rarity: 'common' }, { name: 'Кольцо', emoji: '💍', rarity: 'common' },
             { name: 'Браслет', emoji: '📿', rarity: 'rare' }, { name: 'Аметист', emoji: '🔮', rarity: 'rare' },
@@ -114,68 +115,93 @@
 
         async function spin() {
             if (!userId) return alert("Откройте в Телеграме!");
-            spinBtn.disabled = true;
-            spinBtn.innerText = "Крутим...";
+            spinBtn.disabled = true; spinBtn.innerText = "Крутим...";
             
-            try {
-                // Отправляем запрос на сервер
-                const res = await fetch(`/api/spin?user_id=${userId}`);
-                const data = await res.json();
+            const res = await fetch(`/api/spin?user_id=${userId}`);
+            const data = await res.json();
 
-                if (data.error) {
-                    alert(data.error);
-                    spinBtn.disabled = false;
-                    spinBtn.innerText = "Крутить (10 💰)";
-                    return;
-                }
+            if (data.error) { alert(data.error); spinBtn.disabled = false; spinBtn.innerText = "Крутить (10 💰)"; return; }
 
-                // Обновляем баланс
-                document.getElementById('balance').innerText = data.balance;
+            document.getElementById('balance').innerText = data.balance;
+            const randomStop = Math.floor(Math.random() * 20) + 30; 
+            const moveDistance = (90 + 20) * randomStop; 
 
-                // Визуальная анимация
-                const randomStop = Math.floor(Math.random() * 20) + 30; 
-                const moveDistance = (90 + 20) * randomStop; 
+            track.style.transition = 'none';
+            track.style.transform = `translateX(-${90 * 25}px)`;
+            
+            setTimeout(() => {
+                track.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
+                track.style.transform = `translateX(-${moveDistance}px)`;
+            }, 50);
 
-                track.style.transition = 'none';
-                track.style.transform = `translateX(-${90 * 25}px)`;
+            setTimeout(() => {
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                let msg = data.status === 'empty' ? "😭 Пусто..." : `🎉 Тебе выпал предмет:\n${data.emoji} ${data.name} (${data.rarity})\n💰 Цена: ${data.price}`;
+                if (tg) tg.showAlert(msg); else alert(msg);
                 
-                setTimeout(() => {
-                    track.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
-                    track.style.transform = `translateX(-${moveDistance}px)`;
-                }, 50);
+                spinBtn.disabled = false; spinBtn.innerText = "Крутить (10 💰)";
+                track.style.transition = 'none'; track.style.transform = `translateX(-${90 * 25}px)`; fillTrack(); 
+            }, 4200);
+        }
 
-                setTimeout(() => {
-                    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-                    
-                    if (data.status === 'empty') {
-                        if (tg) tg.showAlert("😭 Пусто... Тебе не выпало ничего.");
-                        else alert("😭 Пусто...");
-                    } else {
-                        const msg = `🎉 Тебе выпал предмет:\n${data.emoji} ${data.name} (${data.rarity})\n💰 Цена: ${data.price}`;
-                        if (tg) tg.showAlert(msg);
-                        else alert(msg);
-                    }
-                    
-                    spinBtn.disabled = false;
-                    spinBtn.innerText = "Крутить (10 💰)";
-                    
-                    track.style.transition = 'none';
-                    track.style.transform = `translateX(-${90 * 25}px)`;
-                    fillTrack(); 
-                }, 4200);
+        async function loadInventory() {
+            if (!userId) return;
+            const res = await fetch(`/api/inventory?user_id=${userId}`);
+            const data = await res.json();
+            const list = document.getElementById('inventory-list');
+            list.innerHTML = '';
 
-            } catch (e) {
-                alert("Ошибка сервера");
-                spinBtn.disabled = false;
-                spinBtn.innerText = "Крутить (10 💰)";
+            if (data.items.length === 0) {
+                list.innerHTML = '<div style="text-align:center; color:#aaa; margin-top:20px;">Инвентарь пуст</div>';
+                return;
+            }
+
+            data.items.forEach(item => {
+                list.innerHTML += `
+                    <div class="inv-item">
+                        <div>${item.emoji} ${item.name} (x${item.qty})</div>
+                        <button class="sell-btn" onclick="sellItem(${item.id}, ${item.price})">Продать за ${item.price}💰</button>
+                    </div>
+                `;
+            });
+        }
+
+        async function sellItem(itemId, price) {
+            const res = await fetch(`/api/sell?user_id=${userId}&item_id=${itemId}&price=${price}`);
+            const data = await res.json();
+            if (data.status === 'ok') {
+                document.getElementById('balance').innerText = data.balance;
+                loadInventory();
+            } else {
+                alert("Ошибка при продаже");
             }
         }
 
+        async function loadTop() {
+            const res = await fetch(`/api/top`);
+            const data = await res.json();
+            const list = document.getElementById('top-list');
+            list.innerHTML = '';
+            
+            data.top.forEach((user, index) => {
+                const name = user[1] ? '@' + user[1] : user[0];
+                list.innerHTML += `
+                    <div class="top-item">
+                        <div>${index + 1}. ${name}</div>
+                        <div style="color:#fbbf24; font-weight:bold;">${user[2]} 💰</div>
+                    </div>
+                `;
+            });
+        }
+
         function switchTab(tabName, element) {
-            document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById('screen-' + tabName).classList.add('active');
-            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             element.classList.add('active');
+            
+            if (tabName === 'inventory') loadInventory();
+            if (tabName === 'top') loadTop();
         }
     </script>
 </body>
