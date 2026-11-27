@@ -3,68 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Token Case | Рулетка</title>
+    <title>Token Case</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root {
-            --bg-color: #121212;
-            --card-bg: #1e1e1e;
-            --accent: #a855f7;
-            --text: #ffffff;
-            --text-muted: #a1a1aa;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-            overflow-x: hidden;
-        }
-
-        .header {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding: 10px 15px;
-            background: var(--card-bg);
-            border-radius: 15px;
-        }
-
+        :root { --bg-color: #121212; --card-bg: #1e1e1e; --accent: #a855f7; --text: #ffffff; --text-muted: #a1a1aa; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; overflow-x: hidden; }
+        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 10px 15px; background: var(--card-bg); border-radius: 15px; }
         .user-info { display: flex; align-items: center; gap: 10px; }
         .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; }
         .balance { font-size: 18px; font-weight: bold; color: #fbbf24; }
-
-        /* Экраны */
         .screen { display: none; width: 100%; flex-direction: column; align-items: center; }
         .screen.active { display: flex; }
-
-        /* Рулетка */
-        .roulette-container {
-            width: 100%; height: 120px; background: var(--card-bg); border-radius: 15px; position: relative; overflow: hidden; margin: 20px 0; border: 2px solid #333;
-        }
+        .roulette-container { width: 100%; height: 120px; background: var(--card-bg); border-radius: 15px; position: relative; overflow: hidden; margin: 20px 0; border: 2px solid #333; }
         .center-line { position: absolute; top: 0; left: 50%; width: 4px; height: 100%; background: var(--accent); transform: translateX(-50%); z-index: 10; box-shadow: 0 0 10px var(--accent); }
         .roulette-track { display: flex; align-items: center; height: 100%; position: absolute; width: max-content; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); }
         .item { width: 90px; height: 90px; background: #2d2d2d; margin: 0 10px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 40px; border-bottom: 4px solid #555; }
         .item.common { border-color: #9ca3af; } .item.rare { border-color: #3b82f6; } .item.epic { border-color: #a855f7; } .item.legendary { border-color: #eab308; box-shadow: 0 0 15px rgba(234, 179, 8, 0.3); }
-
         .spin-btn { width: 100%; padding: 20px; font-size: 20px; font-weight: 900; color: white; background: linear-gradient(135deg, var(--accent), #d946ef); border: none; border-radius: 15px; cursor: pointer; box-shadow: 0 6px 0 #701a75; transition: all 0.1s; text-transform: uppercase; }
         .spin-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #701a75; }
         .spin-btn:disabled { background: #444; box-shadow: 0 6px 0 #222; color: #888; cursor: not-allowed; }
-
-        /* Заглушки для других вкладок */
-        .placeholder-box {
-            width: 100%; height: 200px; background: var(--card-bg); border-radius: 15px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); margin-top: 20px; text-align: center; padding: 20px;
-        }
-
-        /* Нижнее меню */
+        .placeholder-box { width: 100%; height: 200px; background: var(--card-bg); border-radius: 15px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); margin-top: 20px; text-align: center; padding: 20px; }
         .tabs { display: flex; width: 100%; gap: 10px; margin-top: 20px; }
         .tab { flex: 1; padding: 12px; background: var(--card-bg); border-radius: 10px; text-align: center; color: var(--text-muted); font-size: 14px; cursor: pointer; transition: 0.2s; }
         .tab.active { background: #333; color: white; border: 1px solid var(--accent); }
@@ -77,13 +36,12 @@
             <div class="user-avatar" id="user-avatar">U</div>
             <div>
                 <div style="font-size: 14px;" id="user-name">Игрок</div>
-                <div class="balance">💰 <span id="balance">13993</span></div>
+                <div class="balance">💰 <span id="balance">0</span></div>
             </div>
         </div>
         <div style="font-size: 24px;">⚙️</div>
     </div>
 
-    <!-- ЭКРАН 1: РУЛЕТКА -->
     <div id="screen-roulette" class="screen active">
         <div class="roulette-container">
             <div class="center-line"></div>
@@ -92,21 +50,14 @@
         <button class="spin-btn" id="spin-btn" onclick="spin()">Крутить (10 💰)</button>
     </div>
 
-    <!-- ЭКРАН 2: ИНВЕНТАРЬ -->
     <div id="screen-inventory" class="screen">
-        <div class="placeholder-box">
-            🎒 Твой инвентарь пока пуст.<br>(Здесь будут предметы, которые ты оставишь себе)
-        </div>
+        <div class="placeholder-box">🎒 Твой инвентарь (Загружается из базы...)</div>
     </div>
 
-    <!-- ЭКРАН 3: АПГРЕЙД -->
     <div id="screen-upgrade" class="screen">
-        <div class="placeholder-box">
-            ⚡ Апгрейд предметов.<br>(Здесь можно будет улучшить предмет на другой с шансом)
-        </div>
+        <div class="placeholder-box">⚡ Апгрейд предметов (В разработке)</div>
     </div>
 
-    <!-- НИЖНЕЕ МЕНЮ -->
     <div class="tabs">
         <div class="tab active" onclick="switchTab('roulette', this)">Рулетка</div>
         <div class="tab" onclick="switchTab('inventory', this)">Инвентарь</div>
@@ -115,15 +66,31 @@
 
     <script>
         const tg = window.Telegram ? window.Telegram.WebApp : null;
+        let userId = 0;
+
         if (tg) {
             tg.expand(); 
+            tg.ready();
             if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
                 const user = tg.initDataUnsafe.user;
+                userId = user.id;
                 document.getElementById('user-name').innerText = user.first_name;
                 if (user.username) document.getElementById('user-avatar').innerText = user.username[0].toUpperCase();
             }
         }
 
+        // Загружаем баланс при старте
+        async function loadBalance() {
+            if (!userId) return;
+            try {
+                const res = await fetch(`/api/balance?user_id=${userId}`);
+                const data = await res.json();
+                document.getElementById('balance').innerText = data.balance;
+            } catch (e) { console.error("Ошибка загрузки баланса", e); }
+        }
+        loadBalance();
+
+        // Картинки для рулетки
         const items = [
             { name: 'Осколок', emoji: '🔹', rarity: 'common' }, { name: 'Кольцо', emoji: '💍', rarity: 'common' },
             { name: 'Браслет', emoji: '📿', rarity: 'rare' }, { name: 'Аметист', emoji: '🔮', rarity: 'rare' },
@@ -139,46 +106,74 @@
             track.innerHTML = '';
             for (let i = 0; i < 50; i++) {
                 const randomItem = items[Math.floor(Math.random() * items.length)];
-                track.innerHTML += `<div class="item ${randomItem.rarity}">${randomItem.emoji}<span style="font-size:12px; margin-top:5px; color:#aaa;">${randomItem.name}</span></div>`;
+                track.innerHTML += `<div class="item ${randomItem.rarity}">${randomItem.emoji}</div>`;
             }
         }
         fillTrack();
         track.style.transform = `translateX(-${90 * 25}px)`; 
 
-        // ФУНКЦИЯ КРУЧЕНИЯ
-        function spin() {
+        async function spin() {
+            if (!userId) return alert("Откройте в Телеграме!");
             spinBtn.disabled = true;
             spinBtn.innerText = "Крутим...";
-            const randomStop = Math.floor(Math.random() * 20) + 30; 
-            const moveDistance = (90 + 20) * randomStop; 
-
-            track.style.transition = 'none';
-            track.style.transform = `translateX(-${90 * 25}px)`;
             
-            setTimeout(() => {
-                track.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
-                track.style.transform = `translateX(-${moveDistance}px)`;
-            }, 50);
+            try {
+                // Отправляем запрос на сервер
+                const res = await fetch(`/api/spin?user_id=${userId}`);
+                const data = await res.json();
 
-            setTimeout(() => {
-                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-                alert("Тебе выпал предмет! (Это тест)");
-                spinBtn.disabled = false;
-                spinBtn.innerText = "Крутить (10 💰)";
+                if (data.error) {
+                    alert(data.error);
+                    spinBtn.disabled = false;
+                    spinBtn.innerText = "Крутить (10 💰)";
+                    return;
+                }
+
+                // Обновляем баланс
+                document.getElementById('balance').innerText = data.balance;
+
+                // Визуальная анимация
+                const randomStop = Math.floor(Math.random() * 20) + 30; 
+                const moveDistance = (90 + 20) * randomStop; 
+
                 track.style.transition = 'none';
                 track.style.transform = `translateX(-${90 * 25}px)`;
-                fillTrack(); 
-            }, 4200);
+                
+                setTimeout(() => {
+                    track.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
+                    track.style.transform = `translateX(-${moveDistance}px)`;
+                }, 50);
+
+                setTimeout(() => {
+                    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                    
+                    if (data.status === 'empty') {
+                        if (tg) tg.showAlert("😭 Пусто... Тебе не выпало ничего.");
+                        else alert("😭 Пусто...");
+                    } else {
+                        const msg = `🎉 Тебе выпал предмет:\n${data.emoji} ${data.name} (${data.rarity})\n💰 Цена: ${data.price}`;
+                        if (tg) tg.showAlert(msg);
+                        else alert(msg);
+                    }
+                    
+                    spinBtn.disabled = false;
+                    spinBtn.innerText = "Крутить (10 💰)";
+                    
+                    track.style.transition = 'none';
+                    track.style.transform = `translateX(-${90 * 25}px)`;
+                    fillTrack(); 
+                }, 4200);
+
+            } catch (e) {
+                alert("Ошибка сервера");
+                spinBtn.disabled = false;
+                spinBtn.innerText = "Крутить (10 💰)";
+            }
         }
 
-        // ФУНКЦИЯ ПЕРЕКЛЮЧЕНИЯ ВКЛАДОК
         function switchTab(tabName, element) {
-            // Скрываем все экраны
             document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
-            // Показываем нужный
             document.getElementById('screen-' + tabName).classList.add('active');
-            
-            // Меняем активную кнопку в меню
             document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
             element.classList.add('active');
         }
